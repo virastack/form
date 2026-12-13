@@ -1,5 +1,11 @@
 # @virastack/mask
 
+## Unreleased
+
+### Fixed
+
+- **Pasted amounts with another locale's separators**: `1,234.56` pasted into a Turkish field gave `1.23`, and `1234,56` in an `en-US` field gave `123456`. Both now give `1234.56`. In the first number of the text, the last of two different separators is the decimal, and one that repeats is a thousands separator. `parse` and `parseMasked` read text the same way.
+
 ## 2.4.1
 
 ### Changed
