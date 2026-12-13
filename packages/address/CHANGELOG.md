@@ -1,5 +1,11 @@
 # @virastack/address
 
+## Unreleased
+
+### Fixed
+
+- **Neighbourhoods that differ only in Turkish letters**: `resolveAddress` read `KARŞIYAKA MAH.` as `KARSIYAKA MAH.` of the same district and rejected its postal code. Names are now compared with their Turkish letters first. Four names that start with a space in the dataset are found too.
+
 ## 1.0.3
 
 ### Changed
