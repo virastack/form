@@ -85,7 +85,11 @@ export async function resolveAddress(input: AddressInput): Promise<AddressResult
   }
 
   const list = (await loadNeighbourhoods(province.code)).get(district) ?? [];
-  const match = list.find((n) => toSearchKey(n.name) === toSearchKey(input.neighbourhood?.trim() ?? ""));
+  const asName = (name: string) => name.trim().toLocaleLowerCase("tr");
+  const name = asName(input.neighbourhood);
+  // With Turkish letters first: a district can have both KARSIYAKA MAH. and KARŞIYAKA MAH.
+  const match =
+    list.find((n) => asName(n.name) === name) ?? list.find((n) => toSearchKey(asName(n.name)) === toSearchKey(name));
   if (!match) {
     issues.push({ level: "neighbourhood", reason: "unknown" });
     return { ok: false, value: withDistrict, issues };

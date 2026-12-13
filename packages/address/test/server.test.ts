@@ -24,6 +24,18 @@ describe("findProvince", () => {
 });
 
 describe("resolveAddress", () => {
+  it.each([
+    ["MUŞ", "MERKEZ", "KARSIYAKA MAH.", "49150"],
+    ["MUŞ", "MERKEZ", "KARŞIYAKA MAH.", "49180"],
+    ["MUŞ", "MERKEZ", " Karşıyaka Mah. ", "49180"],
+    ["YOZGAT", "SORGUN", " SORGUN TATLISI MAH.", "66710"],
+    ["YOZGAT", "SORGUN", "Sorgun Tatlısı Mah.", "66710"],
+  ])("tells names apart by their Turkish letters: %s %s %s", async (province, district, neighbourhood, postalCode) => {
+    const result = await resolveAddress({ province, district, neighbourhood });
+    expect(result.ok).toBe(true);
+    expect(result.value.postalCode).toBe(postalCode);
+  });
+
   it("derives the postal code from the dataset", async () => {
     const result = await resolveAddress({ province: "istanbul", district: "fatih", neighbourhood: " aksaray mah. " });
     expect(result).toEqual({
