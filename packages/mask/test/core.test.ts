@@ -367,6 +367,55 @@ describe("number and currency", () => {
     expect(type(mask, "1234.5").value).toBe("1234.5");
   });
 
+  it.each([
+    ["1,234.56", "1234.56"],
+    ["1.234,56", "1234.56"],
+    ["1,234,567.89", "1234567.89"],
+    ["1.234.567,89", "1234567.89"],
+    ["1,234,567", "1234567"],
+    ["1.234.567", "1234567"],
+    ["12,34,567.89", "1234567.89"],
+    ["1234,56", "1234.56"],
+    ["1234.56", "1234.56"],
+  ])("reads a pasted %s the same in English and Turkish fields", (text, value) => {
+    for (const mask of [createMask({ currency: { code: "USD", locale: "en-US" } }), createMask({ preset: "currency", country: "TR" })]) {
+      expect(mask.edit({ previous: "", value: text, selectionStart: text.length }).value).toBe(value);
+      expect(mask.parse(text)).toBe(value);
+    }
+  });
+
+  it.each([
+    ["tr-TR", "TRY", "1.299,90 TL 999,90 TL", "1299.90"],
+    ["tr-TR", "TRY", "1.234,56 TL 13.12.2026", "1234.56"],
+    ["tr-TR", "TRY", "12,50 TL (%2.5)", "12.50"],
+    ["en-US", "USD", "$1,234.56 (1.5%)", "1234.56"],
+    ["en-US", "USD", "$12.50 (€11,30)", "12.50"],
+    ["en-US", "KWD", "1,234.500\t250.000", "1234.500"],
+    ["en-US", "KWD", "KWD 1.250 (2.5%)", "1.250"],
+  ])("%s: a second number does not change the first: %s %s", (locale, code, text, value) => {
+    expect(createMask({ currency: { code, locale } }).parse(text)).toBe(value);
+  });
+
+  it("reads one separator with three digits after it by the locale", () => {
+    const tr = createMask({ preset: "currency", country: "TR" });
+    const en = createMask({ currency: { code: "USD", locale: "en-US" } });
+    expect([tr.parse("1.234"), tr.parse("1,234")]).toEqual(["1234", "1.23"]);
+    expect([en.parse("1.234"), en.parse("1,234")]).toEqual(["1.23", "1234"]);
+  });
+
+  it.each([
+    ["tr-TR", "TRY", "1.234 TL.", "1234"],
+    ["tr-TR", "TRY", "1.234.", "1234"],
+    ["tr-TR", "TRY", "12.500.-", "12500"],
+    ["tr-TR", "TRY", "1.234,50 TL.", "1234.5"],
+    ["en-US", "USD", "1,234,", "1234"],
+    ["nb-NO", "NOK", "12.500,-", "12500"],
+    ["nb-NO", "NOK", "1.234 kr.", "1234"],
+    ["de-CH", "CHF", "1,234", "1234"],
+  ])("%s: punctuation after the amount is not its decimal: %s %s", (locale, code, text, value) => {
+    expect(Number(createMask({ currency: { code, locale } }).parse(text))).toBe(Number(value));
+  });
+
   it("switches currency from the linked field", () => {
     const mask = createMask("currency");
     expect(mask.format("1234.5", { from: "USD" })).toBe("$1,234.5");

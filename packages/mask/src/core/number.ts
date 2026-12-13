@@ -62,7 +62,7 @@ export function formatNumber(canonical: string, info: NumberFormatInfo): string 
   return `${negative ? "-" : ""}${info.prefix}${number}${info.suffix}`;
 }
 
-/** Strips affixes and separators from locale text. A lone `.` is read as a decimal when it can't be a group. */
+/** Strips affixes and separators from locale text. A `.` or `,` is read as a decimal when it can't be a group. */
 export function parseLooseNumber(text: string, info: NumberFormatInfo): string {
   let source = text.trim();
   if (info.prefix) source = source.split(info.prefix.trim()).join("");
@@ -71,11 +71,22 @@ export function parseLooseNumber(text: string, info: NumberFormatInfo): string {
   const negative = info.signed && /^\s*-/.test(source);
   let decimalChar = info.decimal;
 
-  if (!source.includes(info.decimal)) {
-    const dots = source.split(".").length - 1;
-    const afterDot = source.slice(source.lastIndexOf(".") + 1).replace(/\D/g, "");
-    // `1234.56` pasted into a `1.234,56` locale: the dot can't be a thousands separator.
-    if (dots === 1 && (info.group !== "." || afterDot.length !== 3)) decimalChar = ".";
+  // Separators of the first number with the digits after them, the last one first.
+  const [number = ""] = source.match(/(?:[.,٫]\d+)+/) ?? [];
+  const [last, ...before] = number.split(/(?=[.,٫])/).reverse();
+  if (last) {
+    const char = last[0];
+    if (before.some((part) => part[0] === char)) {
+      // `1,234,567`: a decimal can't repeat, so these are thousands separators.
+      decimalChar = "";
+    } else if (
+      // `1,234.56` or `1234.56` pasted into a `1.234,56` locale: the dot can't be a thousands separator.
+      before.length > 0 ||
+      last.length !== 4 ||
+      (char === "." && info.group !== "." && source.split(/[.,]/).length === 2)
+    ) {
+      decimalChar = char;
+    }
   }
 
   let out = "";
